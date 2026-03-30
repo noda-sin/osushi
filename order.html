@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🍣 ご注文</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    background: #fff8f0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background: linear-gradient(135deg, #ff6b35, #ff8e53);
+    padding: 14px 16px 10px;
+    text-align: center;
+    box-shadow: 0 3px 12px rgba(255,107,53,0.4);
+    position: sticky; top: 0; z-index: 10;
+  }
+  header h1 { font-size: 1.5rem; font-weight: 900; color: white; text-shadow: 2px 2px 0 rgba(0,0,0,0.15); }
+  header p  { font-size: 0.78rem; color: rgba(255,255,255,0.9); margin-top: 2px; }
+
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 10px;
+    padding: 12px;
+    flex: 1;
+  }
+
+  .menu-item {
+    background: white;
+    border-radius: 16px;
+    padding: 12px 8px 10px;
+    text-align: center;
+    cursor: pointer;
+    border: 3px solid #f0e0d0;
+    transition: all 0.15s;
+    position: relative;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .menu-item:active { transform: scale(0.93); }
+  .menu-item.selected {
+    border-color: #ff6b35;
+    background: #fff5ef;
+    box-shadow: 0 3px 12px rgba(255,107,53,0.25);
+  }
+  .menu-item .emoji { font-size: 2.2rem; line-height: 1.2; }
+  .menu-item .name  { font-size: 0.72rem; font-weight: 700; color: #333; margin-top: 4px; }
+  .menu-item .price { font-size: 0.68rem; color: #888; margin-top: 1px; }
+  .menu-item .badge {
+    position: absolute;
+    top: -8px; right: -8px;
+    background: #ff6b35;
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 900;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(255,107,53,0.5);
+    animation: popIn 0.2s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes popIn {
+    from { transform: scale(0); }
+    to   { transform: scale(1); }
+  }
+
+  .cart-bar {
+    background: white;
+    border-top: 2px solid #f0e0d0;
+    padding: 10px 12px;
+    position: sticky; bottom: 0;
+    box-shadow: 0 -4px 16px rgba(0,0,0,0.08);
+  }
+  .cart-summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    min-height: 36px;
+  }
+  .cart-items { flex: 1; display: flex; gap: 4px; flex-wrap: wrap; font-size: 1.3rem; line-height: 1; }
+  .cart-empty { font-size: 0.8rem; color: #bbb; }
+  .cart-count { font-size: 0.8rem; font-weight: 700; color: #888; white-space: nowrap; }
+
+  .btn-order {
+    width: 100%;
+    padding: 15px;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 900;
+    background: linear-gradient(135deg, #ff6b35, #ff8e53);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #c0390a, 0 8px 20px rgba(255,107,53,0.4);
+    transition: all 0.1s;
+    letter-spacing: 0.08em;
+  }
+  .btn-order:active { transform: translateY(4px); box-shadow: 0 1px 0 #c0390a; }
+  .btn-order:disabled { background: #ddd; box-shadow: 0 4px 0 #bbb; cursor: not-allowed; }
+
+  .sent-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .sent-overlay.show { opacity: 1; pointer-events: all; }
+  .sent-box {
+    background: white;
+    border-radius: 28px;
+    padding: 36px 28px;
+    text-align: center;
+    width: 88%; max-width: 300px;
+    border: 4px solid #ff6b35;
+    transform: scale(0.8);
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .sent-overlay.show .sent-box { transform: scale(1); }
+  .sent-box .big { font-size: 4rem; }
+  .sent-box h2 { font-size: 1.5rem; font-weight: 900; color: #ff6b35; margin: 10px 0 4px; }
+  .sent-box p  { font-size: 0.88rem; color: #666; }
+  .sent-box .order-no {
+    margin-top: 12px;
+    font-size: 1rem;
+    font-weight: 900;
+    color: white;
+    background: #ff6b35;
+    padding: 6px 20px;
+    border-radius: 50px;
+    display: inline-block;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🍣 ご注文</h1>
+  <p>たべたいおすしをタップしてね！</p>
+</header>
+
+<div class="menu-grid" id="menuGrid"></div>
+
+<div class="cart-bar">
+  <div class="cart-summary">
+    <div class="cart-items" id="cartItems">
+      <span class="cart-empty">まだえらんでないよ</span>
+    </div>
+    <div class="cart-count" id="cartCount"></div>
+  </div>
+  <button class="btn-order" id="btnOrder" disabled onclick="placeOrder()">
+    🛎️ ちゅうもんする！
+  </button>
+</div>
+
+<div class="sent-overlay" id="sentOverlay">
+  <div class="sent-box">
+    <div class="big">🛎️</div>
+    <h2>ちゅうもんしたよ！</h2>
+    <p>てんいんさんにつたわったよ。<br>まっててね！</p>
+    <div class="order-no" id="sentOrderNo"></div>
+  </div>
+</div>
+
+<script>
+const MENU = [
+  { id:'maguro',    emoji:'🍣', name:'まぐろ',     price:220 },
+  { id:'salmon',    emoji:'🐟', name:'サーモン',   price:165 },
+  { id:'ebi',       emoji:'🦐', name:'えび',       price:220 },
+  { id:'tamago',    emoji:'🥚', name:'たまご',     price:110 },
+  { id:'ikura',     emoji:'🫧', name:'いくら',     price:330 },
+  { id:'tako',      emoji:'🐙', name:'たこ',       price:165 },
+  { id:'ika',       emoji:'🦑', name:'いか',       price:110 },
+  { id:'hirame',    emoji:'🐡', name:'ひらめ',     price:165 },
+  { id:'tuna',      emoji:'🥫', name:'ツナマヨ',   price:110 },
+  { id:'kani',      emoji:'🦀', name:'かに',       price:330 },
+  { id:'natto',     emoji:'🌿', name:'なっとう',   price:110 },
+  { id:'buri',      emoji:'🐠', name:'ぶり',       price:220 },
+  { id:'hotate',    emoji:'🐚', name:'ほたて',     price:330 },
+  { id:'aji',       emoji:'🐟', name:'あじ',       price:165 },
+  { id:'inari',     emoji:'🎎', name:'いなり',     price:110 },
+  { id:'tekkamaki', emoji:'🌀', name:'てっかまき', price:165 },
+];
+
+const cart = {};
+
+function buildMenu() {
+  const grid = document.getElementById('menuGrid');
+  MENU.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'menu-item';
+    div.id = 'item-' + item.id;
+    div.innerHTML = `
+      <div class="emoji">${item.emoji}</div>
+      <div class="name">${item.name}</div>
+      <div class="price">¥${item.price}</div>
+    `;
+    div.addEventListener('click', () => addItem(item));
+    div.addEventListener('touchstart', (e) => { e.preventDefault(); addItem(item); }, { passive: false });
+    grid.appendChild(div);
+  });
+}
+
+function addItem(item) {
+  cart[item.id] = (cart[item.id] || 0) + 1;
+  renderCart();
+  const el = document.getElementById('item-' + item.id);
+  el.classList.add('selected');
+  const existing = el.querySelector('.badge');
+  if (existing) existing.remove();
+  const badge = document.createElement('div');
+  badge.className = 'badge';
+  badge.textContent = cart[item.id];
+  el.appendChild(badge);
+}
+
+function renderCart() {
+  const total = Object.values(cart).reduce((s, v) => s + v, 0);
+  const itemsEl = document.getElementById('cartItems');
+  const countEl = document.getElementById('cartCount');
+  const btnOrder = document.getElementById('btnOrder');
+
+  if (total === 0) {
+    itemsEl.innerHTML = '<span class="cart-empty">まだえらんでないよ</span>';
+    countEl.textContent = '';
+    btnOrder.disabled = true;
+    return;
+  }
+  let html = '';
+  MENU.forEach(item => {
+    if (cart[item.id]) for (let i = 0; i < cart[item.id]; i++) html += item.emoji;
+  });
+  itemsEl.innerHTML = html;
+  countEl.textContent = `${total}こ`;
+  btnOrder.disabled = false;
+}
+
+async function placeOrder() {
+  const items = MENU.filter(m => cart[m.id]).map(m => ({
+    id: m.id, emoji: m.emoji, name: m.name, qty: cart[m.id]
+  }));
+  if (items.length === 0) return;
+
+  const btnOrder = document.getElementById('btnOrder');
+  btnOrder.disabled = true;
+
+  const res = await fetch('/orders', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ items }),
+  });
+  const order = await res.json();
+
+  document.getElementById('sentOrderNo').textContent = `ちゅうもん番号: No.${order.no}`;
+  document.getElementById('sentOverlay').classList.add('show');
+
+  // Reset cart
+  Object.keys(cart).forEach(k => delete cart[k]);
+  MENU.forEach(item => {
+    const el = document.getElementById('item-' + item.id);
+    el.classList.remove('selected');
+    const badge = el.querySelector('.badge');
+    if (badge) badge.remove();
+  });
+  renderCart();
+
+  setTimeout(() => {
+    document.getElementById('sentOverlay').classList.remove('show');
+  }, 2500);
+}
+
+buildMenu();
+</script>
+</body>
+</html>

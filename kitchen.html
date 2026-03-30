@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍳 キッチン</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    background: #1a1a2e;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background: linear-gradient(135deg, #16213e, #0f3460);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 3px 16px rgba(0,0,0,0.4);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .header-left h1 { font-size: 1.3rem; font-weight: 900; color: #ffd700; text-shadow: 0 0 12px rgba(255,215,0,0.5); }
+  .header-left p  { font-size: 0.72rem; color: #88aacc; margin-top: 2px; }
+  .status-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 8px #4ade80;
+    animation: pulse 2s infinite;
+  }
+  .status-dot.offline { background: #ef4444; box-shadow: 0 0 8px #ef4444; animation: none; }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.6; transform: scale(0.85); }
+  }
+  .header-right { display: flex; align-items: center; gap: 8px; }
+  .pending-badge {
+    background: #ef4444;
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 900;
+    padding: 3px 10px;
+    border-radius: 50px;
+    display: none;
+  }
+
+  .orders-container {
+    flex: 1;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+  }
+
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #445566;
+    text-align: center;
+    gap: 10px;
+    padding: 60px 20px;
+  }
+  .empty-state .big { font-size: 4rem; }
+  .empty-state p { font-size: 0.9rem; line-height: 1.6; }
+
+  .order-card {
+    background: linear-gradient(145deg, #16213e, #0f3460);
+    border-radius: 20px;
+    padding: 16px;
+    border: 2px solid #1e3a5f;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    animation: slideIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    position: relative;
+  }
+  .order-card.new-flash {
+    animation: slideIn 0.4s cubic-bezier(0.34,1.56,0.64,1), flashBorder 1s ease-out 0.4s 3;
+  }
+  @keyframes slideIn {
+    from { transform: translateX(-40px) scale(0.95); opacity: 0; }
+    to   { transform: translateX(0) scale(1); opacity: 1; }
+  }
+  @keyframes flashBorder {
+    0%,100% { border-color: #1e3a5f; }
+    50%      { border-color: #ffd700; box-shadow: 0 6px 20px rgba(255,215,0,0.3); }
+  }
+  .order-card.done { opacity: 0.4; filter: grayscale(0.5); }
+  .order-card .new-ribbon {
+    position: absolute;
+    top: -1px; right: -1px;
+    background: #ef4444;
+    color: white;
+    font-size: 0.65rem;
+    font-weight: 900;
+    padding: 4px 12px;
+    border-radius: 0 18px 0 12px;
+  }
+
+  .order-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .order-no   { font-size: 1.1rem; font-weight: 900; color: #ffd700; }
+  .order-time { font-size: 0.72rem; color: #88aacc; }
+
+  .order-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .order-item {
+    background: rgba(255,255,255,0.07);
+    border-radius: 12px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .order-item .oi-emoji { font-size: 1.5rem; }
+  .order-item .oi-name  { font-size: 0.8rem; font-weight: 700; color: #e0e8f0; }
+  .order-item .oi-qty   { font-size: 0.7rem; color: #88aacc; }
+
+
+  .bell-toast {
+    position: fixed;
+    top: 70px; left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: #ffd700;
+    color: #1a1a2e;
+    font-size: 1rem;
+    font-weight: 900;
+    padding: 10px 24px;
+    border-radius: 50px;
+    box-shadow: 0 6px 20px rgba(255,215,0,0.5);
+    z-index: 100;
+    opacity: 0;
+    transition: all 0.3s;
+    white-space: nowrap;
+  }
+  .bell-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .footer-bar {
+    padding: 8px 12px;
+    text-align: right;
+    border-top: 1px solid #1e3a5f;
+  }
+  .btn-clear {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-size: 0.75rem;
+    color: #445566;
+    background: none;
+    border: 1px solid #2a3a5a;
+    border-radius: 8px;
+    padding: 5px 12px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>🍳 キッチン</h1>
+    <p>てんいんさん用のがめん</p>
+  </div>
+  <div class="header-right">
+    <div class="pending-badge" id="pendingBadge">0件</div>
+    <div class="status-dot" id="statusDot"></div>
+  </div>
+</header>
+
+<div class="orders-container" id="ordersContainer">
+  <div class="empty-state">
+    <div class="big">🕐</div>
+    <p>ちゅうもんをまっています…<br>おきゃくさんのがめんから<br>ちゅうもんしてもらおう！</p>
+  </div>
+</div>
+
+<div class="footer-bar">
+  <button class="btn-clear" onclick="clearDone()">かんりょうずみをけす</button>
+</div>
+
+<div class="bell-toast" id="bellToast">🔔 あたらしいちゅうもん！</div>
+
+<script>
+let orders = [];
+
+function formatTime(ts) {
+  const d = new Date(ts);
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function playBellSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = ctx.currentTime;
+    [0, 0.35, 0.65].forEach((delay, i) => {
+      const osc  = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880 + i * 110, now + delay);
+      osc.frequency.exponentialRampToValueAtTime(660 + i * 80, now + delay + 0.6);
+      gain.gain.setValueAtTime(0, now + delay);
+      gain.gain.linearRampToValueAtTime(0.6, now + delay + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 1.0);
+      osc.start(now + delay);
+      osc.stop(now + delay + 1.1);
+    });
+  } catch(e) {}
+}
+
+function showBellToast() {
+  playBellSound();
+  const toast = document.getElementById('bellToast');
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+function renderOrders(newNos = []) {
+  const container = document.getElementById('ordersContainer');
+  const badge     = document.getElementById('pendingBadge');
+
+  const pending = orders.filter(o => o.status === 'pending');
+  const done    = orders.filter(o => o.status === 'done');
+
+  badge.style.display = pending.length > 0 ? 'inline-block' : 'none';
+  badge.textContent = `${pending.length}件`;
+
+  if (orders.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="big">🕐</div>
+        <p>ちゅうもんをまっています…<br>おきゃくさんのがめんから<br>ちゅうもんしてもらおう！</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = '';
+  [...pending, ...done].forEach(order => {
+    const isNew = newNos.includes(order.no);
+    const card  = document.createElement('div');
+    card.className = 'order-card' + (isNew ? ' new-flash' : '') + (order.status === 'done' ? ' done' : '');
+    card.id = 'order-' + order.no;
+
+    const itemsHtml = order.items.map(it => `
+      <div class="order-item">
+        <div class="oi-emoji">${it.emoji}</div>
+        <div class="oi-info">
+          <div class="oi-name">${it.name}</div>
+          <div class="oi-qty">${it.qty}こ</div>
+        </div>
+      </div>`).join('');
+
+    card.innerHTML = `
+      ${order.status === 'pending' ? '<div class="new-ribbon">NEW</div>' : ''}
+      <div class="order-header">
+        <div class="order-no">No.${order.no}</div>
+        <div class="order-time">${formatTime(order.time)}</div>
+      </div>
+      <div class="order-items">${itemsHtml}</div>`;
+    container.appendChild(card);
+  });
+}
+
+async function markDone(no) {
+  await fetch(`/orders/${no}/done`, { method: 'PATCH' });
+  const order = orders.find(o => o.no === no);
+  if (order) order.status = 'done';
+  renderOrders();
+}
+
+async function clearDone() {
+  await fetch('/orders/done', { method: 'DELETE' });
+  orders = orders.filter(o => o.status !== 'done');
+  renderOrders();
+}
+
+// SSE connection
+function connectSSE() {
+  const dot = document.getElementById('statusDot');
+  const es  = new EventSource('/events');
+
+  es.onopen = () => dot.classList.remove('offline');
+
+  es.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+
+    if (msg.type === 'init') {
+      orders = msg.orders;
+      renderOrders();
+      return;
+    }
+    if (msg.type === 'new_order') {
+      orders.push(msg.order);
+      renderOrders([msg.order.no]);
+      showBellToast();
+      return;
+    }
+    if (msg.type === 'done') {
+      const o = orders.find(o => o.no === msg.no);
+      if (o) o.status = 'done';
+      renderOrders();
+    }
+  };
+
+  es.onerror = () => {
+    dot.classList.add('offline');
+    es.close();
+    setTimeout(connectSSE, 3000); // 再接続
+  };
+}
+
+connectSSE();
+</script>
+</body>
+</html>
